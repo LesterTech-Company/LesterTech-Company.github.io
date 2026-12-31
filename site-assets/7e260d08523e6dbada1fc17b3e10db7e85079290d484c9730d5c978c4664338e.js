@@ -1,0 +1,55 @@
+
+document.documentElement.classList.add('js');
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- header scroll ---------- */
+const header=$('#header');
+addEventListener('scroll',()=>header.classList.toggle('scrolled',scrollY>20),{passive:true});
+
+/* ---------- mobile menu ---------- */
+const mb=$('#menuBtn'),mn=$('#mobileNav'),mi=$('#menuIco');
+const icoOpen='<path d="M4 6h16M4 12h16M4 18h16"/>',icoClose='<path d="M6 6l12 12M18 6L6 18"/>';
+function setMenu(open){
+  mn.classList.toggle('open',open);document.body.classList.toggle('menu-open',open);
+  mb.setAttribute('aria-expanded',open);mb.setAttribute('aria-label',open?'بستن منو':'باز کردن منو');
+  mi.innerHTML=open?icoClose:icoOpen;mn.setAttribute('aria-hidden',String(!open));
+  if(open)requestAnimationFrame(()=>{const f=mn.querySelector('a');f&&f.focus();});
+}
+mb.addEventListener('click',()=>setMenu(!mn.classList.contains('open')));
+document.addEventListener('click',e=>{const p=e.composedPath();if(mn.classList.contains('open')&&!p.includes(mn)&&!p.includes(mb))setMenu(false);});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&mn.classList.contains('open')){setMenu(false);mb.focus();}
+  if(e.key==='Tab'&&mn.classList.contains('open')){
+    const f=[...mn.querySelectorAll('a')];const first=f[0],last=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+  }
+});
+matchMedia('(max-width:820px)').addEventListener('change',e=>{if(!e.matches)setMenu(false);});
+
+/* ---------- FAQ accordion ---------- */
+$$('.faq-q').forEach(q=>q.addEventListener('click',()=>{
+  const item=q.closest('.faq-item'),a=item.querySelector('.faq-a'),open=item.classList.contains('open');
+  item.classList.toggle('open',!open);q.setAttribute('aria-expanded',String(!open));
+  a.style.maxHeight=open?'0':a.scrollHeight+'px';
+}));
+
+/* Server routes; support old bookmarked hash links on the home page. */
+if(location.pathname==='/' && /^#\/(home|services|works|about|referral|faq|contact)$/.test(location.hash)){
+ const r=location.hash.slice(2); location.replace(r==='home'?'/':'/'+r);
+}
+document.querySelectorAll('.reveal').forEach(el=>el.classList.add('visible'));
+/* ---------- back to top ---------- */
+$('#toTop').addEventListener('click',()=>scrollTo({top:0,behavior:reduced?'auto':'smooth'}));
+addEventListener('resize',()=>{$$('.faq-item.open .faq-a').forEach(a=>a.style.maxHeight=a.scrollHeight+'px');},{passive:true});
+
+/* ---------- starfield ---------- */
+(()=>{
+  const c=$('#stars'),x=c.getContext('2d');let w,h,stars=[],raf;
+  function size(){w=c.width=innerWidth;h=c.height=innerHeight;stars=Array.from({length:Math.min(150,w/9)},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.2+.2,a:Math.random(),s:Math.random()*.02+.004}));}
+  function draw(){x.clearRect(0,0,w,h);for(const st of stars){st.a+=st.s;const o=(Math.sin(st.a)+1)/2*.7+.1;x.beginPath();x.arc(st.x,st.y,st.r,0,7);x.fillStyle='rgba(150,190,255,'+o+')';x.fill();}raf=requestAnimationFrame(draw);}
+  function start(){if(!reduced&&!raf)draw();}function stop(){cancelAnimationFrame(raf);raf=null;}
+  size();addEventListener('resize',size);if(reduced){draw();stop();}else start();
+  document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
+})();
